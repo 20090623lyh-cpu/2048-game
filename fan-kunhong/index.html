@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<link rel="icon" href="data:," />
+<title>小程序</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    overflow: hidden;
+    font-family: "PingFang SC", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+    background: #12081f;
+    color: #fff;
+    padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: manipulation;
+  }
+
+  /* animated rainbow backdrop */
+  .bg {
+    position: fixed; inset: -40%;
+    background:
+      radial-gradient(circle at 20% 25%, rgba(255,45,120,.55), transparent 42%),
+      radial-gradient(circle at 82% 20%, rgba(0,210,255,.50), transparent 42%),
+      radial-gradient(circle at 78% 82%, rgba(255,200,0,.45), transparent 45%),
+      radial-gradient(circle at 18% 85%, rgba(120,60,255,.55), transparent 45%),
+      #12081f;
+    animation: drift 9s ease-in-out infinite alternate;
+  }
+  @keyframes drift {
+    from { transform: rotate(0deg) scale(1); }
+    to   { transform: rotate(14deg) scale(1.15); }
+  }
+  .dots {
+    position: fixed; inset: 0; pointer-events: none; opacity: .5;
+    background-image: radial-gradient(rgba(255,255,255,.35) 1.6px, transparent 1.7px);
+    background-size: 34px 34px;
+  }
+  canvas#fx { position: fixed; inset: 0; pointer-events: none; z-index: 5; }
+
+  main {
+    position: relative; z-index: 2;
+    min-height: 100dvh;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    text-align: center;
+    padding: 28px 18px calc(28px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+    gap: 6px;
+  }
+
+  .tag {
+    font-size: 14px; font-weight: 800; letter-spacing: .35em; text-indent: .35em;
+    padding: 8px 16px; border: 2px solid rgba(255,255,255,.85); border-radius: 999px;
+    background: rgba(0,0,0,.35);
+    animation: pop .6s cubic-bezier(.2,1.6,.4,1) both;
+  }
+
+  .phrase { margin: 14px 0 2px; line-height: 1.08; }
+  .line { display: block; font-weight: 900; }
+  .line.name {
+    font-size: clamp(56px, 17vw, 130px);
+    letter-spacing: .04em;
+  }
+  .line.swear {
+    font-size: clamp(64px, 19.5vw, 150px);
+    letter-spacing: .02em;
+  }
+  .ch {
+    display: inline-block;
+    background: linear-gradient(180deg, var(--c1), var(--c2) 55%, var(--c3));
+    -webkit-background-clip: text; background-clip: text;
+    -webkit-text-fill-color: transparent; color: transparent;
+    filter: drop-shadow(3px 4px 0 rgba(0,0,0,.85)) drop-shadow(0 0 18px var(--glow));
+    animation: bounceIn .7s cubic-bezier(.2,1.8,.35,1) both, hue 3.2s linear infinite;
+  }
+  .ch:nth-child(1){ --c1:#ffe259; --c2:#ff7518; --c3:#ff2d78; --glow:rgba(255,120,40,.65); animation-delay:.05s,0s; }
+  .ch:nth-child(2){ --c1:#a8ff78; --c2:#12d6a0; --c3:#00b4ff; --glow:rgba(0,220,180,.6);  animation-delay:.16s,0s; }
+  .ch:nth-child(3){ --c1:#7df9ff; --c2:#4d7cff; --c3:#b04dff; --glow:rgba(110,110,255,.65); animation-delay:.27s,0s; }
+  .ch:nth-child(4){ --c1:#ffd1f2; --c2:#ff4dd2; --c3:#ff2d2d; --glow:rgba(255,60,180,.65); animation-delay:.38s,0s; }
+  @keyframes bounceIn {
+    0% { transform: translateY(-70px) scale(.3) rotate(-14deg); opacity: 0; }
+    60% { transform: translateY(10px) scale(1.12) rotate(3deg); opacity: 1; }
+    100% { transform: translateY(0) scale(1) rotate(0); opacity: 1; }
+  }
+  @keyframes hue { to { filter: drop-shadow(3px 4px 0 rgba(0,0,0,.85)) drop-shadow(0 0 18px var(--glow)) hue-rotate(360deg); } }
+  @keyframes pop { from { transform: scale(.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+  .phrase.shake { animation: shake .45s ease-in-out; }
+  @keyframes shake {
+    0%,100% { transform: translate(0,0) rotate(0) scale(1); }
+    20% { transform: translate(-7px,3px) rotate(-2deg) scale(1.05); }
+    40% { transform: translate(7px,-4px) rotate(2deg) scale(1.08); }
+    60% { transform: translate(-6px,-3px) rotate(-1.5deg) scale(1.06); }
+    80% { transform: translate(5px,3px) rotate(1deg) scale(1.03); }
+  }
+
+  .sub {
+    margin: 12px 0 0; font-size: 17px; font-weight: 700;
+    color: rgba(255,255,255,.92); text-shadow: 0 2px 10px rgba(0,0,0,.6);
+    min-height: 26px;
+  }
+  .count {
+    margin-top: 8px; font-size: 14px; font-weight: 800; letter-spacing: .12em;
+    color: #ffe259; text-shadow: 0 2px 8px rgba(0,0,0,.7);
+  }
+  .count b { font-size: 22px; color: #fff; }
+
+  .btns {
+    margin-top: 30px; display: flex; flex-wrap: wrap; gap: 12px; justify-content: center;
+  }
+  button {
+    min-height: 54px; padding: 0 26px;
+    font: inherit; font-size: 18px; font-weight: 900; letter-spacing: .06em;
+    color: #fff; border: 3px solid #fff; border-radius: 999px; cursor: pointer;
+    box-shadow: 0 6px 0 rgba(0,0,0,.75);
+    transition: transform .08s ease, box-shadow .08s ease;
+  }
+  button:active { transform: translateY(5px); box-shadow: 0 1px 0 rgba(0,0,0,.75); }
+  #again {
+    background: linear-gradient(90deg, #ff2d78, #ff7518, #ffc800);
+    background-size: 200% 100%;
+    animation: slide 2.4s linear infinite;
+  }
+  #copy { background: linear-gradient(90deg, #00b4ff, #7b2dff); }
+  @keyframes slide { to { background-position: 200% 0; } }
+
+  .hint { margin-top: 20px; font-size: 13px; color: rgba(255,255,255,.75); font-weight: 600; }
+
+  .float-word {
+    position: fixed; z-index: 6; pointer-events: none;
+    font-weight: 900; white-space: nowrap;
+    text-shadow: 2px 2px 0 rgba(0,0,0,.8);
+    animation: floatUp 1.15s ease-out forwards;
+  }
+  @keyframes floatUp {
+    0% { transform: translate(-50%,-50%) scale(.5) rotate(var(--r)); opacity: 0; }
+    18% { opacity: 1; transform: translate(-50%,-70%) scale(1.15) rotate(var(--r)); }
+    100% { transform: translate(-50%,-260%) scale(1) rotate(var(--r)); opacity: 0; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .bg, .ch, #again { animation: none; }
+    .ch { opacity: 1; }
+  }
+</style>
+</head>
+<body>
+<div class="bg"></div>
+<div class="dots"></div>
+<canvas id="fx"></canvas>
+
+<main id="stage">
+  <div class="tag">✦ 小 程 序 ✦</div>
+
+  <h1 class="phrase" id="phrase" aria-label="林嘉伟我操你妈">
+    <span class="line name"><span class="ch">林</span><span class="ch">嘉</span><span class="ch">伟</span></span>
+    <span class="line swear"><span class="ch">我</span><span class="ch">操</span><span class="ch">你</span><span class="ch">妈</span></span>
+  </h1>
+
+  <p class="sub" id="sub">一点开就看见，够直接吧</p>
+  <div class="count">已骂 <b id="num">1</b> 次</div>
+
+  <div class="btns">
+    <button id="again" type="button">再骂一次</button>
+    <button id="copy" type="button">复制这句话</button>
+  </div>
+  <p class="hint">点屏幕任意地方，也能再骂一次</p>
+</main>
+
+<script>
+(function () {
+  var PHRASE = "林嘉伟我操你妈";
+  var COLORS = ["#ff2d78","#ff7518","#ffc800","#a8ff78","#12d6a0","#00b4ff","#7b2dff","#ff4dd2"];
+  var SUBS = [
+    "一点开就看见，够直接吧",
+    "再来一遍，听清楚了吗",
+    "林嘉伟，点名批评",
+    "骂得响亮，骂得彩色",
+    "这句话今天包场了",
+    "越骂越有劲，继续",
+    "林嘉伟你听见没有",
+    "彩虹色的问候，送给你"
+  ];
+  var count = 1;
+  var phrase = document.getElementById("phrase");
+  var sub = document.getElementById("sub");
+  var num = document.getElementById("num");
+  var canvas = document.getElementById("fx");
+  var ctx = canvas.getContext("2d");
+  var parts = [];
+  var audio = null;
+
+  function resize() {
+    canvas.width = window.innerWidth * (window.devicePixelRatio || 1);
+    canvas.height = window.innerHeight * (window.devicePixelRatio || 1);
+    ctx.setTransform(window.devicePixelRatio || 1, 0, 0, window.devicePixelRatio || 1, 0, 0);
+  }
+  resize();
+  window.addEventListener("resize", resize);
+
+  function burst(x, y, n) {
+    for (var i = 0; i < n; i++) {
+      var a = Math.random() * Math.PI * 2;
+      var v = 3 + Math.random() * 9;
+      parts.push({
+        x: x, y: y,
+        vx: Math.cos(a) * v, vy: Math.sin(a) * v - 4,
+        s: 5 + Math.random() * 9,
+        r: Math.random() * Math.PI, vr: (Math.random() - .5) * .35,
+        c: COLORS[Math.floor(Math.random() * COLORS.length)],
+        life: 1, decay: .008 + Math.random() * .012,
+        round: Math.random() < .4
+      });
+    }
+  }
+
+  function tick() {
+    ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+    parts = parts.filter(function (p) { return p.life > 0; });
+    parts.forEach(function (p) {
+      p.x += p.vx; p.y += p.vy; p.vy += .28; p.vx *= .99;
+      p.r += p.vr; p.life -= p.decay;
+      ctx.save();
+      ctx.globalAlpha = Math.max(p.life, 0);
+      ctx.translate(p.x, p.y); ctx.rotate(p.r);
+      ctx.fillStyle = p.c;
+      if (p.round) { ctx.beginPath(); ctx.arc(0, 0, p.s / 2, 0, Math.PI * 2); ctx.fill(); }
+      else ctx.fillRect(-p.s / 2, -p.s / 3, p.s, p.s * .66);
+      ctx.restore();
+    });
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+
+  function popSound() {
+    try {
+      if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
+      if (audio.state === "suspended") audio.resume();
+      var t = audio.currentTime;
+      [523, 659, 784].forEach(function (f, i) {
+        var o = audio.createOscillator(), g = audio.createGain();
+        o.type = "triangle"; o.frequency.value = f;
+        g.gain.setValueAtTime(.14, t + i * .06);
+        g.gain.exponentialRampToValueAtTime(.001, t + i * .06 + .22);
+        o.connect(g); g.connect(audio.destination);
+        o.start(t + i * .06); o.stop(t + i * .06 + .24);
+      });
+    } catch (e) { /* 没声音也不耽误骂 */ }
+  }
+
+  function floatWord(x, y) {
+    var el = document.createElement("div");
+    el.className = "float-word";
+    el.textContent = PHRASE;
+    el.style.left = x + "px";
+    el.style.top = y + "px";
+    el.style.fontSize = (20 + Math.random() * 16) + "px";
+    el.style.color = COLORS[Math.floor(Math.random() * COLORS.length)];
+    el.style.setProperty("--r", ((Math.random() * 24) - 12) + "deg");
+    document.body.appendChild(el);
+    setTimeout(function () { el.remove(); }, 1200);
+  }
+
+  function shout(x, y, withSound) {
+    count += 1;
+    num.textContent = count;
+    sub.textContent = SUBS[count % SUBS.length];
+    phrase.classList.remove("shake");
+    void phrase.offsetWidth;
+    phrase.classList.add("shake");
+    burst(x, y, 90);
+    floatWord(x, y);
+    if (navigator.vibrate) navigator.vibrate(35);
+    if (withSound) popSound();
+  }
+
+  // 一打开先炸一波彩带
+  setTimeout(function () {
+    burst(window.innerWidth / 2, window.innerHeight * .38, 160);
+    burst(window.innerWidth * .18, window.innerHeight * .55, 60);
+    burst(window.innerWidth * .82, window.innerHeight * .55, 60);
+  }, 250);
+
+  document.getElementById("again").addEventListener("click", function (e) {
+    e.stopPropagation();
+    shout(window.innerWidth / 2, window.innerHeight * .4, true);
+  });
+
+  var copyBtn = document.getElementById("copy");
+  copyBtn.addEventListener("click", function (e) {
+    e.stopPropagation();
+    function done() {
+      copyBtn.textContent = "复制好了";
+      setTimeout(function () { copyBtn.textContent = "复制这句话"; }, 1600);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(PHRASE).then(done, done);
+    } else {
+      var ta = document.createElement("textarea");
+      ta.value = PHRASE; document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand("copy"); } catch (err) {}
+      ta.remove(); done();
+    }
+  });
+
+  document.getElementById("stage").addEventListener("click", function (e) {
+    shout(e.clientX, e.clientY, true);
+  });
+})();
+</script>
+</body>
+</html>
